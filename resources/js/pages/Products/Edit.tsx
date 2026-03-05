@@ -1,80 +1,160 @@
+import React, { useEffect } from 'react';
+import { useForm } from '@inertiajs/react';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+} from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Form, Head, Link , useForm} from '@inertiajs/react';                                                                              
-
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from "@/components/ui/textarea";
-import React from 'react';
-
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Terminal } from 'lucide-react';
-import { Props } from 'node_modules/@headlessui/react/dist/types';
 
-interface Product{
+// Actualizamos la interfaz local para incluir los nuevos campos
+interface Product {
     id: number;
     nombre: string;
     precio: number;
     descripcion: string;
+    sales?: number;
+    category?: string;
+    stock?: number;
 }
 
-interface Props{
-    product:  Product;
+interface Props {
+    product: Product;
+    open: boolean;
+    setOpen: (open: boolean) => void;
 }
 
-export default function Edit({product} : Props) {
-
-    const {data, setData, put, processing, errors} = useForm({
+export default function EditProductModal({ product, open, setOpen }: Props) {
+    const { data, setData, put, processing, errors } = useForm({
         nombre: product.nombre,
         precio: product.precio,
-        descripcion: product.descripcion
+        descripcion: product.descripcion,
+        sales: product.sales ?? 0,
+        category: product.category ?? '',
+        stock: product.stock ?? 0
     });
 
-    const handUpdate = (e: React.FormEvent) => {
+    // Sincronizar los datos cuando el producto seleccionado cambie en la tabla
+    useEffect(() => {
+        setData({
+            nombre: product.nombre,
+            precio: product.precio,
+            descripcion: product.descripcion,
+            sales: product.sales ?? 0,
+            category: product.category ?? '',
+            stock: product.stock ?? 0
+        });
+    }, [product]);
+
+    const handleUpdate = (e: React.FormEvent) => {
         e.preventDefault();
-        put(route('products.update', product.id));
+        put(route('products.update', product.id), {
+            onSuccess: () => setOpen(false),
+        });
     }
 
-    return (  
-        <AppLayout breadcrumbs={[{ title: 'Editando', href: `/products/${product.id}/edit` }]}>
-            <Head title="Editando" />
-            <div className='w-8/12 p-4'>
-                <form onSubmit={handUpdate} className='space-y-4' >
-                    {/*en caso de error */}
-                    {Object.keys(errors).length > 0 &&(
-                        <Alert>
-                            <Terminal className='h-4 w-4'></Terminal>
-                            <AlertTitle>Error!!!</AlertTitle>
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent className="sm:max-w-[500px]">
+                <DialogHeader>
+                    <DialogTitle className="italic">Editando: {product.nombre}</DialogTitle>
+                </DialogHeader>
+
+                <form onSubmit={handleUpdate} className="space-y-4">
+                    {Object.keys(errors).length > 0 && (
+                        <Alert variant="destructive">
+                            <Terminal className="h-4 w-4" />
+                            <AlertTitle>Error de validación</AlertTitle>
                             <AlertDescription>
-                                <ul>
+                                <ul className="list-disc pl-4 text-xs">
                                     {Object.entries(errors).map(([key, message]) => (
                                         <li key={key}>{message as string}</li>
                                     ))}
                                 </ul>
-                            </AlertDescription>                       
-                        </Alert>                                                                                        
+                            </AlertDescription>
+                        </Alert>
                     )}
 
-                    <div className='gap-1.5'>
-                        <Label htmlFor="nombre_producto">Nombre</Label>
-                        <Input name="nombre_producto" placeholder='nombre del producto' value={data.nombre} onChange={(e) => setData('nombre', e.target.value)} />
+                    <div className="grid gap-2">
+                        <Label htmlFor="edit_nombre">Nombre del Producto</Label>
+                        <Input 
+                            id="edit_nombre" 
+                            value={data.nombre} 
+                            onChange={(e) => setData('nombre', e.target.value)} 
+                        />
                     </div>
-                    <div className='gap-1.5'>
-                        <Label htmlFor="precio">Precio</Label>
-                        <Input name="precio" placeholder='Precio' value={data.precio} onChange={(e) => setData('precio', e.target.value)} />
+
+                    {/* Fila doble: Precio y Categoría */}
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="edit_precio">Precio ($)</Label>
+                            <Input 
+                                id="edit_precio" 
+                                type="number"
+                                step="0.01"
+                                value={data.precio} 
+                                onChange={(e) => setData('precio', Number(e.target.value))} 
+                            />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="edit_category">Categoría</Label>
+                            <Input 
+                                id="edit_category" 
+                                value={data.category} 
+                                onChange={(e) => setData('category', e.target.value)} 
+                            />
+                        </div>
                     </div>
-                    <div className='gap-1.5'>
-                        <Label htmlFor="producto_descripcion">Descripcion</Label>
-                        < Textarea  placeholder='Descripcion del producto' value={data.descripcion} onChange={(e) => setData('descripcion', e.target.value)} />
+
+                    {/* Fila doble: Ventas y Stock */}
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="edit_sales">Ventas</Label>
+                            <Input 
+                                id="edit_sales" 
+                                type="number"
+                                value={data.sales} 
+                                onChange={(e) => setData('sales', Number(e.target.value))} 
+                            />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="edit_stock">Stock</Label>
+                            <Input 
+                                id="edit_stock" 
+                                type="number"
+                                value={data.stock} 
+                                onChange={(e) => setData('stock', Number(e.target.value))} 
+                            />
+                        </div>
                     </div>
-                    <Button disabled={processing } type='submit'>Actualizar producto</Button>
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="edit_descripcion">Descripción</Label>
+                        <Textarea 
+                            id="edit_descripcion" 
+                            className="resize-none"
+                            value={data.descripcion} 
+                            onChange={(e) => setData('descripcion', e.target.value)} 
+                        />
+                    </div>
+
+                    <DialogFooter className="pt-2">
+                        <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                            Cancelar
+                        </Button>
+                        <Button type="submit" disabled={processing} className="bg-slate-700">
+                            {processing ? 'Actualizando...' : 'Guardar Cambios'}
+                        </Button>
+                    </DialogFooter>
                 </form>
-            </div>
-        </AppLayout>
+            </DialogContent>
+        </Dialog>
     );
 }
